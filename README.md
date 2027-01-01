@@ -44,6 +44,7 @@ NexusOps (also *OpsDeck* / DEVOPS CORE) spans four fixed environments: **DEV →
 ## Quick start
 
 ```bash
+cp backend/.env.example backend/.env   # then set SEED_USER_PASSWORD in it
 docker compose up -d --build
 ```
 
@@ -71,7 +72,7 @@ Start the API:
 
 ```bash
 cd backend
-cp .env.example .env
+cp .env.example .env   # then set SEED_USER_PASSWORD in it
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
 alembic upgrade head
@@ -92,12 +93,14 @@ Deploys, backups, metrics and the Docker screens also need a target host reachab
 
 ### Default users
 
-Default seeded users (local only — change before shared use):
+Seeding creates four demo users for local use. They share the password you set as `SEED_USER_PASSWORD` in `backend/.env` (8 characters or more). Without it, no users are created. Seeding again re-applies the password.
 
-| Role | Email | Password |
-|------|-------|----------|
-| Admin | `admin@nexusops.internal` | `AdminPass123!` |
-| DevOps | `devops@nexusops.internal` | `DevOpsPass123!` |
+| Role | Email |
+|------|-------|
+| Admin | `admin@nexusops.internal` |
+| DevOps | `devops@nexusops.internal` |
+| Developer | `developer@nexusops.internal` |
+| Viewer | `viewer@nexusops.internal` |
 
 ---
 

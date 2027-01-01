@@ -18,9 +18,11 @@ from app.core.database import get_db
 from app.main import app
 
 ADMIN_EMAIL = "admin@nexusops.internal"
-ADMIN_PASSWORD = "AdminPass123!"
+ADMIN_PASSWORD = settings.SEED_USER_PASSWORD
 VIEWER_EMAIL = "viewer@nexusops.internal"
-VIEWER_PASSWORD = "ViewerPass123!"
+VIEWER_PASSWORD = settings.SEED_USER_PASSWORD
+DEVELOPER_EMAIL = "developer@nexusops.internal"
+DEVELOPER_PASSWORD = settings.SEED_USER_PASSWORD
 
 
 @pytest.fixture(autouse=True)
@@ -41,6 +43,8 @@ def db_engine():
             conn.execute(text("SELECT 1"))
     except Exception as exc:
         pytest.skip(f"Database unavailable for integration tests: {exc}")
+    if not settings.SEED_USER_PASSWORD:
+        pytest.exit("Set SEED_USER_PASSWORD in backend/.env, run scripts/seed_users.py, then run the tests again.", 1)
     yield engine
     engine.dispose()
 

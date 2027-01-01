@@ -22,9 +22,9 @@ NexusOps is a deployment and infrastructure console: servers, applications, depl
 |---|---|
 | Full stack | `docker compose up -d --build` |
 | Migrations | `cd backend && alembic upgrade head` |
-| Seed users | `cd backend && PYTHONPATH=. python scripts/seed_users.py` |
+| Seed users (set `SEED_USER_PASSWORD` in `backend/.env` first) | `cd backend && PYTHONPATH=. python scripts/seed_users.py` |
 | API | `cd backend && uvicorn app.main:app --port 8000 --reload` |
-| Backend tests (needs PostgreSQL on port 5433) | `cd backend && pytest -q` |
+| Backend tests (needs PostgreSQL on port 5433 and seeded users) | `cd backend && pytest -q` |
 | Frontend | `cd frontend && npm run dev` |
 | Frontend checks | `cd frontend && npm run lint && npm test && npm run build` |
 

@@ -8,6 +8,7 @@ from uuid import uuid4
 import pytest
 
 from app.config import settings
+from tests.conftest import DEVELOPER_EMAIL, DEVELOPER_PASSWORD
 from app.models.audit import AuditLog
 from app.models.application import Application
 from app.models.server import Server
@@ -17,7 +18,7 @@ from app.models.user import User
 def _developer_headers(client) -> dict[str, str]:
     response = client.post(
         f"{settings.API_V1_STR}/auth/login",
-        json={"username": "developer@nexusops.internal", "password": "DeveloperPass123!"},
+        json={"username": DEVELOPER_EMAIL, "password": DEVELOPER_PASSWORD},
     )
     assert response.status_code == 200, response.text
     token = response.json()["accessToken"]

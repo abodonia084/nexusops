@@ -1,5 +1,6 @@
 """Authentication and security endpoint tests (Phase 10)."""
 from app.config import settings
+from tests.conftest import ADMIN_EMAIL, ADMIN_PASSWORD
 
 
 def test_health_liveness(client):
@@ -18,7 +19,7 @@ def test_readiness_reports_database(client):
 def test_login_success(client):
     response = client.post(
         f"{settings.API_V1_STR}/auth/login",
-        json={"username": "admin@nexusops.internal", "password": "AdminPass123!"},
+        json={"username": ADMIN_EMAIL, "password": ADMIN_PASSWORD},
     )
     assert response.status_code == 200
     body = response.json()
@@ -49,7 +50,7 @@ def test_me_with_token(client, admin_headers):
 def test_refresh_rotates_tokens(client, admin_headers):
     login_response = client.post(
         f"{settings.API_V1_STR}/auth/login",
-        json={"username": "admin@nexusops.internal", "password": "AdminPass123!"},
+        json={"username": ADMIN_EMAIL, "password": ADMIN_PASSWORD},
     )
     refresh_token = login_response.json()["refreshToken"]
     response = client.post(

@@ -75,6 +75,9 @@ class Settings(BaseSettings):
     SERVE_FRONTEND: bool = False
     FRONTEND_DIST_DIR: Optional[str] = None
 
+    # Password for the four local demo users (see scripts/seed_users.py); unset = not seeded
+    SEED_USER_PASSWORD: Optional[str] = None
+
     # AES Encryption Master Key for secrets (must be 32 bytes when decoded or padded)
     AES_MASTER_KEY: str = "tempmasterkeyforsecretsencryptions"
 

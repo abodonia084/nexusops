@@ -1,10 +1,12 @@
 """Remediation Phase 1 tests — CSRF, production secrets, deploy runtime, SSH fingerprints."""
+from secrets import token_urlsafe
+
 import pytest
 from pydantic import ValidationError
 
 from app.config import Settings
 from app.core.csrf import CSRF_COOKIE_NAME, CSRF_HEADER_NAME, generate_csrf_token, validate_csrf
-from app.core.secrets_loader import validate_production_secrets
+from app.core.secrets_loader import DEV_SECRET_KEY, validate_production_secrets
 from app.services.deploy_runtime import build_docker_run_command
 from app.services.ssh_client import compute_host_key_fingerprint
 
@@ -27,9 +29,9 @@ def test_production_rejects_development_secret_key():
     with pytest.raises(ValidationError):
         Settings(
             ENVIRONMENT="production",
-            SECRET_KEY="supersecretdevelopmentkeythatisverylongandsecure",
+            SECRET_KEY=DEV_SECRET_KEY,
             AES_MASTER_KEY="a" * 32,
-            POSTGRES_PASSWORD="strong-production-password",
+            POSTGRES_PASSWORD=token_urlsafe(16),
             CORS_ORIGINS="https://ops.example.com",
             SSH_TRUST_ON_FIRST_USE=False,
         )
@@ -41,7 +43,7 @@ def test_production_rejects_localhost_cors():
             ENVIRONMENT="production",
             SECRET_KEY="x" * 40,
             AES_MASTER_KEY="y" * 40,
-            POSTGRES_PASSWORD="strong-production-password",
+            POSTGRES_PASSWORD=token_urlsafe(16),
             CORS_ORIGINS="http://localhost:3000",
             SSH_TRUST_ON_FIRST_USE=False,
         )
@@ -53,7 +55,7 @@ def test_validate_production_secrets_helper():
             environment="production",
             secret_key="x" * 40,
             aes_master_key="y" * 40,
-            postgres_password="strong-production-password",
+            postgres_password=token_urlsafe(16),
             cors_origins="https://ops.example.com",
             ssh_trust_on_first_use=True,
         )

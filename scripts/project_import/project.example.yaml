@@ -15,7 +15,7 @@ project:
 nexusops:
   apiBase: http://127.0.0.1:8000/api/v1
   username: admin@nexusops.internal
-  password: AdminPass123!
+  # password via NEXUSOPS_PASSWORD env var
 
 server:
   name: staging-docker-host

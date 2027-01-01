@@ -39,6 +39,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt
 
+      - name: Generate seed password
+        run: echo "SEED_USER_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+
       - name: Apply migrations
         env:
           POSTGRES_SERVER: localhost
@@ -104,6 +107,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Generate seed password
+        run: echo "SEED_USER_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+
+      - name: Pass seed password to the backend
+        run: echo "SEED_USER_PASSWORD=$SEED_USER_PASSWORD" > backend/.env
+
       - name: Start stack (db + backend)
         run: |
           docker compose up -d --build db backend
@@ -120,7 +129,7 @@ jobs:
         run: docker compose exec -T backend python scripts/seed_users.py
 
       - name: API e2e smoke (Phase 7)
-        run: API_BASE=http://localhost:8000/api/v1 bash scripts/ops/e2e_api_smoke.sh
+        run: ADMIN_PASS="$SEED_USER_PASSWORD" API_BASE=http://localhost:8000/api/v1 bash scripts/ops/e2e_api_smoke.sh
 
       - name: Tear down
         if: always()
@@ -163,4 +172,6 @@ jobs:
         if: steps.staging.outputs.configured == 'true'
         env:
           STAGING_API_URL: ${{ secrets.STAGING_API_URL }}
+          ADMIN_PASS: ${{ secrets.STAGING_ADMIN_PASSWORD }}
+          VIEWER_PASS: ${{ secrets.STAGING_VIEWER_PASSWORD }}
         run: API_BASE="${STAGING_API_URL%/}/api/v1" bash scripts/ops/e2e_api_smoke.sh

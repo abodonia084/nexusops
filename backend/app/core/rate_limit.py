@@ -1,8 +1,8 @@
 """Rate limiting helpers (Phase 10 + Remediation Phase 2).
 
-Authenticated requests use a composite key ``{user_id}:{ip}`` so shared NAT
-users do not share one bucket. Public routes (login, health probes) stay
-IP-only; login explicitly overrides with ``get_remote_address``.
+Authenticated requests use a composite key ``{user_id}:{ip}`` so each
+user behind a NAT gets a separate bucket. Public routes (login, health probes)
+stay IP-only; login explicitly overrides with ``get_remote_address``.
 """
 from __future__ import annotations
 
