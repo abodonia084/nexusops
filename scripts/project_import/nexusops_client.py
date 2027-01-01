@@ -5,6 +5,7 @@ import json
 import os
 import urllib.error
 import urllib.request
+from pathlib import Path
 from typing import Any
 
 DEFAULT_API = os.getenv("NEXUSOPS_API_BASE", "http://127.0.0.1:8000/api/v1").rstrip("/")
@@ -111,23 +112,13 @@ class NexusOpsClient:
             return str(existing["id"])
         body = dict(payload)
         if ssh_key_path:
-            from pathlib import Path
-
             body["sshPrivateKey"] = Path(ssh_key_path).read_text(encoding="utf-8")
         elif "sshPrivateKey" not in body:
-            from pathlib import Path
-
-            key = os.getenv("NEXUSOPS_SSH_KEY_PATH")
-            if key and Path(key).is_file():
-                body["sshPrivateKey"] = Path(key).read_text(encoding="utf-8")
-            else:
-                for candidate in [
-                    Path.home() / ".ssh" / "id_ed25519",
-                    Path.home() / ".ssh" / "id_rsa",
-                ]:
-                    if candidate.is_file():
-                        body["sshPrivateKey"] = candidate.read_text(encoding="utf-8")
-                        break
+            raise RuntimeError(
+                f"Server '{name}' is not registered and no SSH key was given. "
+                "Set server.sshKeyPath or NEXUSOPS_SSH_KEY_PATH to a deploy key made for this host, "
+                "or register the server in the NexusOps UI first."
+            )
         code, data = self._request("POST", "/servers", body)
         if code not in (200, 201):
             raise RuntimeError(f"Create server failed ({code}): {data}")
