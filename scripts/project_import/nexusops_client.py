@@ -10,7 +10,7 @@ from typing import Any
 
 DEFAULT_API = os.getenv("NEXUSOPS_API_BASE", "http://127.0.0.1:8000/api/v1").rstrip("/")
 DEFAULT_USER = os.getenv("NEXUSOPS_USERNAME", "admin@nexusops.internal")
-DEFAULT_PASS = os.getenv("NEXUSOPS_PASSWORD", "AdminPass123!")
+DEFAULT_PASS = os.getenv("NEXUSOPS_PASSWORD")
 
 
 class NexusOpsClient:
@@ -51,6 +51,8 @@ class NexusOpsClient:
                 return exc.code, raw
 
     def login(self) -> str:
+        if not self.password:
+            raise RuntimeError("Set NEXUSOPS_PASSWORD to the password of the NexusOps user.")
         code, data = self._request(
             "POST",
             "/auth/login",

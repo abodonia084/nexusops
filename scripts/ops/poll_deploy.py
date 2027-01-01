@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 import urllib.request
@@ -10,12 +11,17 @@ import urllib.request
 API = "http://127.0.0.1:8000/api/v1"
 APP_ID = "7faf64aa-40c5-4655-8a14-59f65f9adaa2"
 
+USER = os.getenv("NEXUSOPS_USERNAME", "admin@nexusops.internal")
+PASS = os.getenv("NEXUSOPS_PASSWORD")
+if not PASS:
+    sys.exit("Set NEXUSOPS_PASSWORD to the password of the NexusOps user.")
+
 
 def login() -> str:
     req = urllib.request.Request(
         f"{API}/auth/login",
         data=json.dumps(
-            {"username": "admin@nexusops.internal", "password": "AdminPass123!"}
+            {"username": USER, "password": PASS}
         ).encode(),
         headers={"Content-Type": "application/json"},
         method="POST",

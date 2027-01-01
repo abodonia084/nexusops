@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from secrets import token_urlsafe
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -16,11 +17,12 @@ def test_load_secrets_from_vault_empty_when_unconfigured():
 
 
 def test_load_secrets_from_vault_parses_kv_payload():
+    secret_key, aes_master_key = token_urlsafe(32), token_urlsafe(32)
     payload = {
         "data": {
             "data": {
-                "SECRET_KEY": "vault-secret-key-thirty-two-chars-min",
-                "AES_MASTER_KEY": "vault-aes-master-key-32chars-min!!",
+                "SECRET_KEY": secret_key,
+                "AES_MASTER_KEY": aes_master_key,
             }
         }
     }
@@ -35,7 +37,8 @@ def test_load_secrets_from_vault_parses_kv_payload():
             vault_token="s.test",
             vault_kv_path="secret/data/nexusops",
         )
-    assert loaded["SECRET_KEY"].startswith("vault-secret")
+    assert loaded["SECRET_KEY"] == secret_key
+    assert loaded["AES_MASTER_KEY"] == aes_master_key
 
 
 def test_offsite_storage_build_object_key():

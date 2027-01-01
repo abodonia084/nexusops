@@ -8,7 +8,7 @@
 ## Prerequisites
 
 1. Platform stack running (Postgres + API + SPA) — see the Quick start in `README.md`.
-2. `alembic upgrade head` applied; seed users: `python scripts/seed_users.py`.
+2. `alembic upgrade head` applied; set `SEED_USER_PASSWORD`, then seed users: `python scripts/seed_users.py`.
 3. At least one **real Linux Docker host** registered with valid SSH key and verified fingerprint.
 4. Test personas: Admin, DevOps, Developer, Viewer (seeded credentials).
 5. Run `scripts/ops/preflight.sh` against the staging API base URL.

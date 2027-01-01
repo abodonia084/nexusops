@@ -14,14 +14,18 @@ except ImportError:
     sys.exit("pip install websockets")
 
 API = os.getenv("NEXUSOPS_API_BASE", "http://127.0.0.1:8000/api/v1").rstrip("/")
-WS = os.getenv("NEXUSOPS_WS_ORIGIN", "ws://127.0.0.1:8000/api/v1")
+WS = os.getenv("NEXUSOPS_WS_ORIGIN") or API.replace("http", "ws", 1)
+USER = os.getenv("NEXUSOPS_USERNAME", "admin@nexusops.internal")
+PASS = os.getenv("NEXUSOPS_PASSWORD")
+if not PASS:
+    sys.exit("Set NEXUSOPS_PASSWORD to the password of the NexusOps user.")
 DEP = os.getenv("DEPLOYMENT_ID", "")
 
 
 def login() -> str:
     req = urllib.request.Request(
         f"{API}/auth/login",
-        data=json.dumps({"username": "admin@nexusops.internal", "password": "AdminPass123!"}).encode(),
+        data=json.dumps({"username": USER, "password": PASS}).encode(),
         headers={"Content-Type": "application/json"},
         method="POST",
     )

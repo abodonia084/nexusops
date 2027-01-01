@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
+from secrets import token_urlsafe
 from uuid import uuid4
 
 import pytest
 
 from app.config import settings
+from tests.conftest import DEVELOPER_EMAIL, DEVELOPER_PASSWORD, VIEWER_EMAIL, VIEWER_PASSWORD
 from app.core.security import create_access_token, create_refresh_token
 from app.models.application import Application
 from app.models.server import Server
@@ -80,7 +82,7 @@ def test_developer_cannot_trigger_rollback(client, db_session, admin_headers):
 
     dev_login = client.post(
         f"{settings.API_V1_STR}/auth/login",
-        json={"username": "developer@nexusops.internal", "password": "DeveloperPass123!"},
+        json={"username": DEVELOPER_EMAIL, "password": DEVELOPER_PASSWORD},
     )
     dev_headers = {"Authorization": f"Bearer {dev_login.json()['accessToken']}"}
 
@@ -133,6 +135,7 @@ def test_list_containers_uses_mocked_docker(mock_logs, client, admin_headers, db
 
 
 def test_admin_can_create_and_deactivate_user(client, admin_headers):
+    temporary = token_urlsafe(16)
     email = f"phase3-{uuid4().hex[:8]}@nexusops.internal"
     create = client.post(
         f"{settings.API_V1_STR}/users",
@@ -140,7 +143,7 @@ def test_admin_can_create_and_deactivate_user(client, admin_headers):
         json={
             "username": f"user_{uuid4().hex[:6]}",
             "email": email,
-            "password": "TempPass123!",
+            "password": temporary,
             "role": "Viewer",
         },
     )
@@ -156,6 +159,7 @@ def test_admin_can_create_and_deactivate_user(client, admin_headers):
 
 
 def test_admin_can_reset_user_password(client, admin_headers, db_session):
+    temporary, replacement = token_urlsafe(16), token_urlsafe(16)
     email = f"phase3-pw-{uuid4().hex[:8]}@nexusops.internal"
     create = client.post(
         f"{settings.API_V1_STR}/users",
@@ -163,7 +167,7 @@ def test_admin_can_reset_user_password(client, admin_headers, db_session):
         json={
             "username": f"pw_{uuid4().hex[:6]}",
             "email": email,
-            "password": "TempPass123!",
+            "password": temporary,
             "role": "Viewer",
         },
     )
@@ -173,19 +177,19 @@ def test_admin_can_reset_user_password(client, admin_headers, db_session):
     reset = client.patch(
         f"{settings.API_V1_STR}/users/{user_id}/password",
         headers=admin_headers,
-        json={"password": "NewSecurePass123!"},
+        json={"password": replacement},
     )
     assert reset.status_code == 200
 
     login_old = client.post(
         f"{settings.API_V1_STR}/auth/login",
-        json={"username": email, "password": "TempPass123!"},
+        json={"username": email, "password": temporary},
     )
     assert login_old.status_code == 401
 
     login_new = client.post(
         f"{settings.API_V1_STR}/auth/login",
-        json={"username": email, "password": "NewSecurePass123!"},
+        json={"username": email, "password": replacement},
     )
     assert login_new.status_code == 200
 
@@ -310,7 +314,7 @@ def test_backup_download_requires_admin_or_devops(mock_read, client, admin_heade
 
     viewer = client.post(
         f"{settings.API_V1_STR}/auth/login",
-        json={"username": "viewer@nexusops.internal", "password": "ViewerPass123!"},
+        json={"username": VIEWER_EMAIL, "password": VIEWER_PASSWORD},
     )
     denied = client.get(
         f"{settings.API_V1_STR}/backups/{backup.id}/download",

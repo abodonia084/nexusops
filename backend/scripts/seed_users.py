@@ -6,6 +6,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.append(str(ROOT))
 
+from app.config import settings
 from app.core.database import SessionLocal
 from app.core.security import hash_password
 from app.models.user import User
@@ -17,30 +18,34 @@ SEED_USERS = [
         "username": "root.admin",
         "email": "admin@nexusops.internal",
         "role": "Admin",
-        "password": "AdminPass123!",
     },
     {
         "username": "systems.devops",
         "email": "devops@nexusops.internal",
         "role": "DevOps",
-        "password": "DevOpsPass123!",
     },
     {
         "username": "app.developer",
         "email": "developer@nexusops.internal",
         "role": "Developer",
-        "password": "DeveloperPass123!",
     },
     {
         "username": "guest.viewer",
         "email": "viewer@nexusops.internal",
         "role": "Viewer",
-        "password": "ViewerPass123!",
     },
 ]
+MIN_PASSWORD_LENGTH = 8  # same minimum as the login schema
 
 
 def main() -> None:
+    password = settings.SEED_USER_PASSWORD
+    if not password:
+        print("SEED_USER_PASSWORD is not set: demo users were not created or changed. Set it in backend/.env.")
+        return
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise SystemExit(f"SEED_USER_PASSWORD must have at least {MIN_PASSWORD_LENGTH} characters.")
+
     db = SessionLocal()
     try:
         for item in SEED_USERS:
@@ -50,7 +55,7 @@ def main() -> None:
                     username=item["username"],
                     email=item["email"],
                     role=item["role"],
-                    hashed_password=hash_password(item["password"]),
+                    hashed_password=hash_password(password),
                     is_active=True,
                 )
                 db.add(user)
@@ -58,7 +63,7 @@ def main() -> None:
             else:
                 user.username = item["username"]
                 user.role = item["role"]
-                user.hashed_password = hash_password(item["password"])
+                user.hashed_password = hash_password(password)
                 user.is_active = True
                 print(f"updated {item['email']} ({item['role']})")
 

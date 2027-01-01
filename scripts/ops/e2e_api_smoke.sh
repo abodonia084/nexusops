@@ -4,9 +4,9 @@ set -euo pipefail
 
 API_BASE="${API_BASE:-http://127.0.0.1:8000/api/v1}"
 ADMIN_USER="${ADMIN_USER:-admin@nexusops.internal}"
-ADMIN_PASS="${ADMIN_PASS:-AdminPass123!}"
+ADMIN_PASS="${ADMIN_PASS:?set ADMIN_PASS to the admin password}"
 VIEWER_USER="${VIEWER_USER:-viewer@nexusops.internal}"
-VIEWER_PASS="${VIEWER_PASS:-ViewerPass123!}"
+VIEWER_PASS="${VIEWER_PASS:-$ADMIN_PASS}"  # seeded users have one password
 
 json_field() {
   python -c "import json,sys; print(json.load(sys.stdin)['$1'])"

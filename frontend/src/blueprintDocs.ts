@@ -218,14 +218,14 @@ Authenticates user, issues JWT token and set cookies.
   \`\`\`json
   {
     "username": "admin@nexusops.internal",
-    "password": "SecretSecurePassword123"
+    "password": "<your password>"
   }
   \`\`\`
 * **Success Response (200 OK)**:
   \`\`\`json
   {
-    "access_token": "eyJhbGciOi...",
-    "refresh_token": "eyJhbGciOi...",
+    "access_token": "<jwt>",
+    "refresh_token": "<jwt>",
     "token_type": "bearer",
     "user": {
       "id": "usr-01",
