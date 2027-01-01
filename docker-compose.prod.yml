@@ -1,0 +1,48 @@
+# Production reference overlay — NOT for local dev.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Provides primary + standby PostgreSQL layout for ops teams implementing
+# streaming replication. See docs/ops/postgresql_ha_backups.md for setup steps.
+
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    command:
+      - postgres
+      - -c
+      - wal_level=replica
+      - -c
+      - max_wal_senders=3
+      - -c
+      - hot_standby=on
+
+  db-standby:
+    image: postgres:16-alpine
+    container_name: nexusops-postgres-standby
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGUSER: postgres
+    volumes:
+      - pgstandby:/var/lib/postgresql/data
+    depends_on:
+      db:
+        condition: service_healthy
+    # Standby must be initialized once via pg_basebackup — see docs/ops/postgresql_ha_backups.md
+    profiles:
+      - ha
+
+  backend:
+    environment:
+      ENVIRONMENT: production
+      RATE_LIMIT_ENABLED: "true"
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY}
+      AES_MASTER_KEY: ${AES_MASTER_KEY:?set AES_MASTER_KEY}
+      SSH_TRUST_ON_FIRST_USE: "false"
+
+volumes:
+  pgstandby:

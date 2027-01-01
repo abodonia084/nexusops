@@ -1,0 +1,91 @@
+# Local Docker stack — NexusOps with its own PostgreSQL (host port 5433).
+#
+# Usage:
+#   docker compose up -d --build
+#   UI:   http://localhost:3000
+#   API:  http://localhost:8000/docs
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: nexusops-postgres-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: nexusops
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: nexusops-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: backend/.env
+        required: false
+    environment:
+      ENVIRONMENT: development
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/nexusops
+      SERVE_FRONTEND: "false"
+      CORS_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000"
+      RATE_LIMIT_ENABLED: "false"
+      ALERT_SCHEDULER_ENABLED: "true"
+      BACKUP_RETENTION_ENABLED: "false"
+      SLACK_WEBHOOK_URL: ""
+      TEAMS_WEBHOOK_URL: ""
+      EMAIL_WEBHOOK_URL: ""
+      LOCAL_DOCKER_ENABLED: "true"
+      GIT_EXECUTABLE: git
+      DOCKER_EXECUTABLE: docker
+      GIT_SSL_VERIFY: "true"
+      SSH_TRUST_ON_FIRST_USE: "true"
+      USE_HTTPONLY_COOKIES: "false"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 60s
+    command: >
+      sh -c "sed -i 's/\r$$//' /app/entrypoint.sh && sh /app/entrypoint.sh"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api/v1
+    container_name: nexusops-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:

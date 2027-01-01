@@ -1,0 +1,9 @@
+scanners:
+  - vuln
+
+scan:
+  skip-dirs:
+    - backend/venv
+    - backend/.venv
+    - frontend/node_modules
+    - .git

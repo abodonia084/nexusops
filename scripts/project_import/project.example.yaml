@@ -1,0 +1,104 @@
+# NexusOps project import configuration
+# Copy to my-project.nexusops.yaml and fill in values.
+# Run: python scripts/project_import/import_project.py --config my-project.nexusops.yaml full
+
+project:
+  # Absolute or relative path to the application repository on your laptop
+  root: ../my-application
+
+  # Optional: path to NexusOps manifest inside the repo (default: deploy/nexusops/manifest.yaml)
+  manifest: deploy/nexusops/manifest.yaml
+
+  # Optional: .env file used to populate NexusOps secrets per environment
+  envFile: .env
+
+nexusops:
+  apiBase: http://127.0.0.1:8000/api/v1
+  username: admin@nexusops.internal
+  password: AdminPass123!
+
+server:
+  name: staging-docker-host
+  description: Docker host for SIT/UAT workloads
+  hostname: docker-host.example.internal
+  ipAddress: 10.0.0.10
+  sshPort: 22
+  sshUsername: deploy
+  environment: PROD
+  tags: [docker, staging]
+  # sshKeyPath: ~/.ssh/id_ed25519  # used when registering a new server
+
+application:
+  name: My Application
+  applicationType: NodeJS
+  description: Example compose-based service
+  repositoryUrl: https://git.example.com/org/my-application.git
+  defaultBranch: main
+  deployStrategy: local_build_artifact
+  environments: [SIT, PROD]
+  dockerfileLocation: ./backend/Dockerfile
+  healthCheckUrl: /ready
+  publishedPort: 8080
+  containerPort: 3000
+  tags: [compose, microservice]
+
+  # Per-environment compose + artifact blocks (or load from manifest nexusops_registration)
+  composeConfig:
+    SIT:
+      composeFile: docker-compose.staging.yml
+      composeProject: my-app-staging
+      services: [backend, frontend]
+      remotePath: /home/deploy/my-app-staging
+      remoteEnv: staging
+      remoteDeployScript: ./deploy/scripts/deploy.sh
+      healthPort: 8080
+      healthPath: /ready
+    PROD:
+      composeFile: docker-compose.yml
+      composeProject: my-app-prod
+      services: [backend, frontend]
+      remotePath: /home/deploy/my-app-prod
+      remoteEnv: production
+      remoteDeployScript: ./deploy/scripts/deploy.sh
+      healthPort: 8080
+      healthPath: /ready
+
+  artifactConfig:
+    archiveName: my-app-images.tar.gz
+    images:
+      - image: my-app-backend
+        tarFile: my-app-backend.tar
+      - image: my-app-frontend
+        tarFile: my-app-frontend.tar
+
+secrets:
+  # environment → list of { key, type: Normal|Secret, valueFrom: dotenv key or literal }
+  SIT:
+    - key: POSTGRES_PASSWORD
+      type: Secret
+      valueFrom: POSTGRES_PASSWORD
+    - key: JWT_SECRET
+      type: Secret
+      valueFrom: JWT_SECRET
+  PROD:
+    - key: POSTGRES_PASSWORD
+      type: Secret
+      valueFrom: POSTGRES_PASSWORD
+
+deploy:
+  # First deploy after setup (optional — omit to skip trigger)
+  environment: SIT
+  gitRefType: branch
+  gitRefValue: main
+
+remote:
+  # SSH target for sync/bootstrap/backup (defaults to server.ipAddress)
+  host: 10.0.0.10
+  username: deploy
+  # password via PROJECT_SSH_PASSWORD env var
+  stagingPath: /home/deploy/my-app-staging
+
+backup:
+  enabled: false
+  remoteBackupRoot: /home/deploy/my-app-staging/backups
+  label: pre-nexusops

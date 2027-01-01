@@ -1,0 +1,71 @@
+from __future__ import annotations
+
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.append(str(ROOT))
+
+from app.core.database import SessionLocal
+from app.core.security import hash_password
+from app.models.user import User
+from app.repositories.user_repo import user_repo
+
+
+SEED_USERS = [
+    {
+        "username": "root.admin",
+        "email": "admin@nexusops.internal",
+        "role": "Admin",
+        "password": "AdminPass123!",
+    },
+    {
+        "username": "systems.devops",
+        "email": "devops@nexusops.internal",
+        "role": "DevOps",
+        "password": "DevOpsPass123!",
+    },
+    {
+        "username": "app.developer",
+        "email": "developer@nexusops.internal",
+        "role": "Developer",
+        "password": "DeveloperPass123!",
+    },
+    {
+        "username": "guest.viewer",
+        "email": "viewer@nexusops.internal",
+        "role": "Viewer",
+        "password": "ViewerPass123!",
+    },
+]
+
+
+def main() -> None:
+    db = SessionLocal()
+    try:
+        for item in SEED_USERS:
+            user = user_repo.get_by_identifier(db, item["email"])
+            if user is None:
+                user = User(
+                    username=item["username"],
+                    email=item["email"],
+                    role=item["role"],
+                    hashed_password=hash_password(item["password"]),
+                    is_active=True,
+                )
+                db.add(user)
+                print(f"created {item['email']} ({item['role']})")
+            else:
+                user.username = item["username"]
+                user.role = item["role"]
+                user.hashed_password = hash_password(item["password"])
+                user.is_active = True
+                print(f"updated {item['email']} ({item['role']})")
+
+        db.commit()
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    main()

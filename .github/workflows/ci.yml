@@ -1,0 +1,166 @@
+name: CI
+
+# Runs only when new commits land on production (release gate).
+on:
+  push:
+    branches: [production]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nexusops
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Apply migrations
+        env:
+          POSTGRES_SERVER: localhost
+          POSTGRES_PORT: "5432"
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nexusops
+          RATE_LIMIT_ENABLED: "false"
+          ALERT_SCHEDULER_ENABLED: "false"
+        run: alembic upgrade head
+
+      - name: Seed users
+        env:
+          POSTGRES_SERVER: localhost
+          POSTGRES_PORT: "5432"
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nexusops
+        run: python scripts/seed_users.py
+
+      - name: Run pytest
+        env:
+          POSTGRES_SERVER: localhost
+          POSTGRES_PORT: "5432"
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nexusops
+          RATE_LIMIT_ENABLED: "false"
+          ALERT_SCHEDULER_ENABLED: "false"
+        run: pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+  # R2-07 / R5-02: local compose smoke (no staging secret required).
+  compose-smoke:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start stack (db + backend)
+        run: |
+          docker compose up -d --build db backend
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost:8000/api/v1/health | grep -q Healthy; then
+              break
+            fi
+            sleep 3
+          done
+          curl -fsS http://localhost:8000/api/v1/health | grep -q Healthy
+          curl -fsS http://localhost:8000/api/v1/ready | grep -q Healthy
+
+      - name: Seed users for API smoke
+        run: docker compose exec -T backend python scripts/seed_users.py
+
+      - name: API e2e smoke (Phase 7)
+        run: API_BASE=http://localhost:8000/api/v1 bash scripts/ops/e2e_api_smoke.sh
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+
+  # Optional staging smoke — requires STAGING_API_URL secret AND STAGING_SMOKE_ENABLED=true repo variable.
+  staging-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Detect staging configuration
+        id: staging
+        env:
+          STAGING_API_URL: ${{ secrets.STAGING_API_URL }}
+          STAGING_SMOKE_ENABLED: ${{ vars.STAGING_SMOKE_ENABLED }}
+        run: |
+          if [ -n "$STAGING_API_URL" ] && [ "$STAGING_SMOKE_ENABLED" = "true" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Staging smoke skipped — set secrets.STAGING_API_URL and vars.STAGING_SMOKE_ENABLED=true to enable."
+          fi
+
+      - name: Staging liveness probe
+        if: steps.staging.outputs.configured == 'true'
+        env:
+          STAGING_API_URL: ${{ secrets.STAGING_API_URL }}
+        run: |
+          curl -fsS "${STAGING_API_URL%/}/api/v1/health" | grep -q Healthy
+
+      - name: Staging readiness probe
+        if: steps.staging.outputs.configured == 'true'
+        env:
+          STAGING_API_URL: ${{ secrets.STAGING_API_URL }}
+        run: |
+          curl -fsS "${STAGING_API_URL%/}/api/v1/ready" | grep -q Healthy
+
+      - name: Staging API e2e smoke
+        if: steps.staging.outputs.configured == 'true'
+        env:
+          STAGING_API_URL: ${{ secrets.STAGING_API_URL }}
+        run: API_BASE="${STAGING_API_URL%/}/api/v1" bash scripts/ops/e2e_api_smoke.sh

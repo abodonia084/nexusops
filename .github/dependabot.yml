@@ -1,0 +1,5 @@
+# Dependabot is disabled — dependency updates are handled manually by the platform team.
+# Enable automatic deletion of merged PR branches in GitHub:
+#   Settings → General → Pull Requests → "Automatically delete head branches"
+version: 2
+updates: []

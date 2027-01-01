@@ -1,0 +1,41 @@
+# Optional observability stack (Remediation Phase 6 — OPS-04).
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d
+#
+# Prometheus scrapes NexusOps /api/v1/metrics/prometheus when backend is reachable.
+
+services:
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: nexusops-prometheus
+    restart: unless-stopped
+    volumes:
+      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    profiles:
+      - observability
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: nexusops-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+    profiles:
+      - observability
+
+  loki:
+    image: grafana/loki:3.1.1
+    container_name: nexusops-loki
+    restart: unless-stopped
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "3100:3100"
+    profiles:
+      - observability
