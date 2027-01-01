@@ -17,7 +17,7 @@ class Server(Base):
     ssh_host_key_fingerprint = Column(String(255), nullable=True)
     environment = Column(String(20), nullable=False, index=True)
     tags = Column(ARRAY(String(50)), nullable=True)
-    status = Column(String(30), nullable=False, default="Healthy", index=True)
+    status = Column(String(30), nullable=False, default="Offline", index=True)
     
     # Telemetry metrics columns
     cpu_usage_pct = Column(Float, default=0.0)

@@ -67,8 +67,7 @@ const applicationFormSchema = z.object({
   publishedPort: z.number().int().min(1).max(65535).optional(),
   containerPort: z.number().int().min(1).max(65535).optional(),
   deployStrategy: z
-    .enum(['local_build_artifact', 'remote_git_build', 'docker_compose'])
-    .default('local_build_artifact'),
+    .enum(['local_build_artifact', 'remote_git_build', 'docker_compose']),
   composeConfigJson: z.string().optional(),
   artifactConfigJson: z.string().optional(),
   tagsInput: z.string().optional(),
@@ -79,6 +78,10 @@ const applicationFormSchema = z.object({
 });
 
 type ApplicationFormValues = z.infer<typeof applicationFormSchema>;
+
+/** Empty number inputs mean "not set", not NaN. */
+const optionalNumber = (value: unknown) =>
+  value === '' || value == null ? undefined : Number(value);
 
 const FORM_DEFAULTS: ApplicationFormValues = {
   name: '',
@@ -1269,7 +1272,7 @@ export default function ApplicationsView({
                     <label className="block text-slate-400 mb-1 font-mono uppercase text-[9px] tracking-wider">HOST PUBLISHED PORT</label>
                     <input
                       type="number"
-                      {...r('publishedPort', { valueAsNumber: true })}
+                      {...r('publishedPort', { setValueAs: optionalNumber })}
                       placeholder="8080"
                       className="w-full bg-slate-950 border border-slate-805 rounded-md p-2 text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono"
                     />
@@ -1279,7 +1282,7 @@ export default function ApplicationsView({
                     <label className="block text-slate-400 mb-1 font-mono uppercase text-[9px] tracking-wider">CONTAINER PORT</label>
                     <input
                       type="number"
-                      {...r('containerPort', { valueAsNumber: true })}
+                      {...r('containerPort', { setValueAs: optionalNumber })}
                       placeholder="8080"
                       className="w-full bg-slate-950 border border-slate-805 rounded-md p-2 text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono"
                     />

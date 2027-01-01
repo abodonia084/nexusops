@@ -23,7 +23,11 @@ from app.schemas.metrics_history import MetricHistoryPoint, MetricHistoryRespons
 from app.schemas.monitoring import MetricsCollectResponse, MonitoringOverviewResponse, ServerMetricSnapshot
 from app.schemas.server import ServerMetrics
 from app.services import alert_engine
-from app.services.metrics_service import MetricsServiceError, collect_host_metrics
+from app.services.metrics_service import (
+    MetricsServiceError,
+    collect_host_metrics,
+    derive_status,
+)
 from app.services.ssh_client import HostKeyMismatchError
 
 router = APIRouter(prefix="/monitoring", tags=["Monitoring"])
@@ -54,14 +58,6 @@ def _audit(
 
 def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
-
-
-def _derive_status(cpu: float, ram: float, disk: float) -> str:
-    if max(cpu, ram, disk) >= 90:
-        return "Critical"
-    if max(cpu, ram, disk) >= 75:
-        return "Warning"
-    return "Healthy"
 
 
 def _snapshot_from_server(db: Session, server) -> ServerMetricSnapshot:
@@ -129,13 +125,15 @@ def collect_server_metrics(
             expected_fingerprint=server.ssh_host_key_fingerprint,
         )
     except HostKeyMismatchError as exc:
+        server_repo.mark_offline(db, server)
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     except MetricsServiceError as exc:
+        server_repo.mark_offline(db, server)
         code = status.HTTP_504_GATEWAY_TIMEOUT if exc.timeout else status.HTTP_502_BAD_GATEWAY
         raise HTTPException(status_code=code, detail=str(exc)) from exc
 
     docker_status = "Installed" if live.docker_installed else "Not Installed"
-    new_status = _derive_status(live.cpu, live.ram, live.disk)
+    new_status = derive_status(live.cpu, live.ram, live.disk)
 
     server_repo.update(
         db,

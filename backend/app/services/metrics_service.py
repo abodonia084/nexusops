@@ -30,6 +30,15 @@ class MetricsServiceError(Exception):
         self.timeout = timeout
 
 
+def derive_status(cpu: float, ram: float, disk: float) -> str:
+    """Map live usage percentages to a server status."""
+    if max(cpu, ram, disk) >= 90:
+        return "Critical"
+    if max(cpu, ram, disk) >= 75:
+        return "Warning"
+    return "Healthy"
+
+
 def collect_host_metrics(
     *,
     ip_address: str,
