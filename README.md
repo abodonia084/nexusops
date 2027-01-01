@@ -53,6 +53,45 @@ docker compose up -d --build
 | API / Swagger | http://localhost:8000/docs |
 | Health | http://localhost:8000/api/v1/health |
 
+### Without Docker
+
+Needs Python 3.12 or newer, Node 22 and PostgreSQL 16. The app expects PostgreSQL on `localhost:5433` with user and password `postgres`. To use another server, change `POSTGRES_*` in `backend/.env`.
+
+If you don't have a server running, create one just for NexusOps (PostgreSQL won't run as root):
+
+```bash
+export PATH="$PATH:/usr/lib/postgresql/16/bin"   # Debian and Ubuntu
+echo postgres > /tmp/nexusops-pw
+initdb -D ~/nexusops-db -U postgres --pwfile=/tmp/nexusops-pw -A scram-sha-256 -E UTF8 --locale=C.UTF-8
+pg_ctl -D ~/nexusops-db -o "-p 5433 -k /tmp" -l ~/nexusops-db.log -w start
+PGPASSWORD=postgres createdb -h localhost -p 5433 -U postgres nexusops
+```
+
+Start the API:
+
+```bash
+cd backend
+cp .env.example .env
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt -r requirements-dev.txt
+alembic upgrade head
+python scripts/seed_users.py
+uvicorn app.main:app --port 8000
+```
+
+In a second terminal, start the web UI, then open http://localhost:3000:
+
+```bash
+cd frontend
+cp .env.example .env
+npm ci
+npm run dev
+```
+
+Deploys, backups, metrics and the Docker screens also need a target host reachable over SSH. Local-first deploys need the `docker` command on this machine too.
+
+### Default users
+
 Default seeded users (local only — change before shared use):
 
 | Role | Email | Password |
