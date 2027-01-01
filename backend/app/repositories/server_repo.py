@@ -19,6 +19,10 @@ class ServerRepository(BaseRepository[Server]):
     def get_by_hostname(self, db: Session, hostname: str) -> Optional[Server]:
         return db.query(Server).filter(Server.hostname == hostname).first()
 
+    def mark_offline(self, db: Session, server: Server) -> Server:
+        """Record that the host could not be reached. The last metrics are kept."""
+        return self.update(db, server, {"status": "Offline", "uptime": "Offline"})
+
     def has_exclusive_apps(self, db: Session, server_id: UUID) -> bool:
         """Return True if any application is exclusively hosted on this server.
 

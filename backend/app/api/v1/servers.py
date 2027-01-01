@@ -16,6 +16,7 @@ from app.schemas.server import (
     ServerUpdate,
     SSHTestResponse,
 )
+from app.services.metrics_service import derive_status
 from app.services.secrets_service import encrypt
 from app.services.server_service import test_ssh_connection
 
@@ -242,6 +243,7 @@ def test_server_ssh(
     )
 
     if not result["ssh_connected"]:
+        server_repo.mark_offline(db, server)
         status_code = (
             status.HTTP_403_FORBIDDEN
             if "host key mismatch" in result["message"].lower()
@@ -253,7 +255,9 @@ def test_server_ssh(
         )
 
     metric_updates = {
-        "status": "Healthy",
+        "status": derive_status(
+            result.get("cpu", 0.0), result.get("ram", 0.0), result.get("disk", 0.0)
+        ),
         "docker_status": "Running" if result["docker_installed"] else "Not Installed",
         "cpu_usage_pct": result.get("cpu", 0.0),
         "ram_usage_pct": result.get("ram", 0.0),

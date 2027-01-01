@@ -60,6 +60,7 @@ export function useCreateServer() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: SERVERS_KEY });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
     },
   });
 }
@@ -72,6 +73,7 @@ export function useDeleteServer() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: SERVERS_KEY });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
     },
   });
 }
@@ -85,17 +87,24 @@ export function useUpdateServer() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: SERVERS_KEY });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
     },
   });
 }
 
 export function useTestSsh() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (serverId: string) => {
       const { data } = await apiClient.post<SshTestResponse>(
         `/servers/${serverId}/test-ssh`
       );
       return data;
+    },
+    // A failed test also changes the stored status, so refresh either way.
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: SERVERS_KEY });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
     },
   });
 }

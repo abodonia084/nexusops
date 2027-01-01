@@ -9,20 +9,11 @@ from app.config import settings
 from app.core.database import SessionLocal
 from app.repositories.server_repo import server_repo
 from app.services import alert_engine
-from app.services.metrics_service import MetricsServiceError, collect_host_metrics
-from app.services.ssh_client import HostKeyMismatchError
+from app.services.metrics_service import collect_host_metrics, derive_status
 
 logger = logging.getLogger(__name__)
 
 _scheduler: BackgroundScheduler | None = None
-
-
-def _derive_status(cpu: float, ram: float, disk: float) -> str:
-    if max(cpu, ram, disk) >= 90:
-        return "Critical"
-    if max(cpu, ram, disk) >= 75:
-        return "Warning"
-    return "Healthy"
 
 
 def run_scheduled_alert_evaluation() -> None:
@@ -41,11 +32,9 @@ def run_scheduled_alert_evaluation() -> None:
                     encrypted_key=server.ssh_encrypted_key,
                     expected_fingerprint=server.ssh_host_key_fingerprint,
                 )
-            except (MetricsServiceError, HostKeyMismatchError, OSError, ValueError) as exc:
-                logger.warning("Alert scheduler skipped %s: %s", server.name, exc)
-                continue
             except Exception as exc:
-                logger.warning("Alert scheduler skipped %s: %s", server.name, exc)
+                logger.warning("Alert scheduler could not reach %s: %s", server.name, exc)
+                server_repo.mark_offline(db, server)
                 continue
 
             docker_status = "Installed" if live.docker_installed else "Not Installed"
@@ -58,7 +47,7 @@ def run_scheduled_alert_evaluation() -> None:
                     "disk_usage_pct": live.disk,
                     "uptime": live.uptime,
                     "docker_status": docker_status,
-                    "status": _derive_status(live.cpu, live.ram, live.disk),
+                    "status": derive_status(live.cpu, live.ram, live.disk),
                     **(
                         {"ssh_host_key_fingerprint": live.host_key_fingerprint}
                         if live.host_key_fingerprint and not server.ssh_host_key_fingerprint
