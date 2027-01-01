@@ -26,7 +26,8 @@ server:
   sshUsername: deploy
   environment: PROD
   tags: [docker, staging]
-  # sshKeyPath: ~/.ssh/id_ed25519  # used when registering a new server
+  # Needed only to register a new server. Use a deploy key made for this host, not your personal key.
+  # sshKeyPath: /path/to/deploy_key
 
 application:
   name: My Application

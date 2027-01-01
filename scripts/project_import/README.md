@@ -34,7 +34,7 @@ If your repo includes `deploy/nexusops/manifest.yaml` with a `nexusops_registrat
 |----------|---------|
 | `NEXUSOPS_API_BASE` | API base URL (default `http://127.0.0.1:8000/api/v1`) |
 | `NEXUSOPS_USERNAME` / `NEXUSOPS_PASSWORD` | Login credentials |
-| `NEXUSOPS_SSH_KEY_PATH` | PEM for registering new servers |
+| `NEXUSOPS_SSH_KEY_PATH` | Deploy key for registering a new server. Required unless `server.sshKeyPath` is set or the server already exists. The CLI never searches for a key itself |
 | `PROJECT_SSH_PASSWORD` | Remote host password for sync/backup/cleanup |
 | `PROJECT_BACKUP_PATH` | Remote path for `cleanup-backup` |
 
